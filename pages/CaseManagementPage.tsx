@@ -100,7 +100,7 @@ const ReportSelectionModal: React.FC<{
                         onClick={() => onSelect('valgus-stress')}
                         className="p-4 rounded-lg border border-[#333333] bg-[#1a1a1a] hover:bg-[#6D282C]/20 hover:border-[#6D282C] transition flex flex-col items-center group"
                     >
-                        <span className="text-xl font-bold text-gray-200 group-hover:text-[#ff8fa3]">Valgus Stress Film Report</span>
+                        <span className="text-xl font-bold text-gray-200 group-hover:text-[#ff8fa3]">Short Leg Film Report</span>
                     </button>
                 </div>
             </div>
@@ -135,7 +135,7 @@ const IntraOpSelectionModal: React.FC<{
                         onClick={() => onSelect('valgus-stress')}
                         className="p-4 rounded-lg border border-[#333333] bg-[#1a1a1a] hover:bg-[#6D282C]/20 hover:border-[#6D282C] transition flex flex-col items-center group"
                     >
-                        <span className="text-xl font-bold text-gray-200 group-hover:text-[#ff8fa3]">Valgus Stress Film Intra-Op</span>
+                        <span className="text-xl font-bold text-gray-200 group-hover:text-[#ff8fa3]">Short Leg Film Intra-Op</span>
                     </button>
                 </div>
             </div>
@@ -315,7 +315,7 @@ const PlanSelectionModal: React.FC<{
 
 
 const CaseManagementPage: React.FC = () => {
-    const { patients, savePatient, deletePatient, currentPatientId, setCurrentPatientId, setCurrentPlanId, currentPlanId, setPage, setPreviousPage, setPlannerMode, setLdfaMode, setKneeType, setImplantThickness, legSide, isOffline, syncStatus, pendingSyncCount } = useAppContext();
+    const { patients, savePatient, deletePatient, currentPatientId, setCurrentPatientId, setCurrentPlanId, currentPlanId, setPage, setPreviousPage, setPlannerMode, setLdfaMode, setKneeType, setImplantThickness, plannerType, setPlannerType, legSide, isOffline, syncStatus, pendingSyncCount } = useAppContext();
     const [view, setView] = useState<'main' | 'list'>('main');
     const [searchTerm, setSearchTerm] = useState('');
     const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
@@ -349,6 +349,7 @@ const CaseManagementPage: React.FC = () => {
 
 
     const [isLongLegConfigOpen, setIsLongLegConfigOpen] = useState(false);
+    const [longLegConfigTarget, setLongLegConfigTarget] = useState<'planner-long-leg' | 'planner-short-leg'>('planner-long-leg');
     const [tempLdfa, setTempLdfa] = useState<'native' | 'corrected' | null>(null);
     const [tempThickness, setTempThickness] = useState<number | null>(null);
 
@@ -371,30 +372,46 @@ const CaseManagementPage: React.FC = () => {
     const [newPatientLegSide, setNewPatientLegSide] = useState<'left' | 'right'>('left');
 
     const [suggestedId, setSuggestedId] = useState<string>('Loading...');
+    const [isPidEdited, setIsPidEdited] = useState(false);
+    const [patientLegSides, setPatientLegSides] = useState<Record<string, 'left' | 'right'>>({});
+
+    const refreshNextPid = useCallback(() => {
+        if (currentPatientId) {
+            setSuggestedId('');
+            return;
+        }
+        if (!isOffline) {
+            api.getNextPid()
+                .then((res: any) => {
+                    if (res && res.pid) {
+                        setSuggestedId(res.pid);
+                        if (!isPidEdited) {
+                            setFormData(prev => ({ ...prev, pid: res.pid }));
+                        }
+                    }
+                })
+                .catch(err => {
+                    console.error('Failed to fetch next PID', err);
+                    const nextCount = patients.length + 1;
+                    const fallback = `PID-${nextCount.toString().padStart(4, '0')}`;
+                    setSuggestedId(fallback);
+                    if (!isPidEdited) {
+                        setFormData(prev => ({ ...prev, pid: fallback }));
+                    }
+                });
+        } else {
+            const nextCount = patients.length + 1;
+            const fallback = `PID-${nextCount.toString().padStart(4, '0')}`;
+            setSuggestedId(fallback);
+            if (!isPidEdited) {
+                setFormData(prev => ({ ...prev, pid: fallback }));
+            }
+        }
+    }, [currentPatientId, patients.length, isOffline, isPidEdited]);
 
     useEffect(() => {
-        if (!currentPatientId) {
-            if (!isOffline) {
-                api.getNextPid()
-                    .then((res: any) => {
-                        if (res && res.pid) {
-                            setSuggestedId(res.pid);
-                        }
-                    })
-                    .catch(err => {
-                        console.error('Failed to fetch next PID', err);
-                        const nextCount = patients.length + 1;
-                        setSuggestedId(`PID-${nextCount.toString().padStart(4, '0')}`);
-                    });
-            } else {
-                // Offline: generate a local preview PID based on cached patient count
-                const nextCount = patients.length + 1;
-                setSuggestedId(`PID-${nextCount.toString().padStart(4, '0')}`);
-            }
-        } else {
-            setSuggestedId('');
-        }
-    }, [currentPatientId, patients, isOffline]);
+        refreshNextPid();
+    }, [refreshNextPid]);
 
     // Fetch active plan name when a plan is loaded
     useEffect(() => {
@@ -456,7 +473,16 @@ const CaseManagementPage: React.FC = () => {
     const selectPatient = async (id: string) => {
         setLoadingRowId(id);
         await setCurrentPatientId(id);
-        setPlanModalConfig({ isOpen: true, patientId: id, intent: 'load' });
+        const plans = await getPlansForPatient(id);
+        if (plans.length > 0) {
+            await setCurrentPlanId(plans[0].id);
+        } else {
+            const patient = patients.find(p => p.id === id);
+            const planId = await createNewPlan(id, 'left');
+            await setCurrentPlanId(planId, patient);
+        }
+        setPlannerMode('advanced');
+        setView('main');
         setLoadingRowId(null);
     };
 
@@ -479,36 +505,23 @@ const CaseManagementPage: React.FC = () => {
     const handleResultClick = async (patientId: string) => {
         setLoadingRowId(patientId);
         const plans = await getPlansForPatient(patientId);
-        if (plans.length > 1) {
-            await setCurrentPatientId(patientId);
-            setPlanModalConfig({ isOpen: true, patientId, intent: 'result' });
-        } else if (plans.length === 1) {
-            await setCurrentPatientId(patientId);
+        await setCurrentPatientId(patientId);
+        if (plans.length > 0) {
             await setCurrentPlanId(plans[0].id);
-            setIsResultTypeModalOpen(true);
-            setSelectedPatientForResults(patientId);
-        } else {
-            await setCurrentPatientId(patientId);
-            setIsResultTypeModalOpen(true);
-            setSelectedPatientForResults(patientId);
         }
+        setIsResultTypeModalOpen(true);
+        setSelectedPatientForResults(patientId);
         setLoadingRowId(null);
     };
 
     const handleReportClick = async (patientId: string) => {
         setLoadingRowId(patientId);
         const plans = await getPlansForPatient(patientId);
-        if (plans.length > 1) {
-            await setCurrentPatientId(patientId);
-            setPlanModalConfig({ isOpen: true, patientId, intent: 'report' });
-        } else if (plans.length === 1) {
-            await setCurrentPatientId(patientId);
+        await setCurrentPatientId(patientId);
+        if (plans.length > 0) {
             await setCurrentPlanId(plans[0].id);
-            setIsReportSelectionOpen(true);
-        } else {
-            await setCurrentPatientId(patientId);
-            setIsReportSelectionOpen(true);
         }
+        setIsReportSelectionOpen(true);
         setLoadingRowId(null);
     };
 
@@ -530,7 +543,17 @@ const CaseManagementPage: React.FC = () => {
 
     const handleLongLegVarusClick = () => {
         setKneeType('varus');
+        setPlannerType('long-leg');
+        setLongLegConfigTarget('planner-long-leg');
+        setTempLdfa(null);
+        setTempThickness(null);
+        setIsLongLegConfigOpen(true);
+    };
 
+    const handleShortLegVarusClick = () => {
+        setKneeType('varus');
+        setPlannerType('short-leg');
+        setLongLegConfigTarget('planner-short-leg');
         setTempLdfa(null);
         setTempThickness(null);
         setIsLongLegConfigOpen(true);
@@ -540,22 +563,26 @@ const CaseManagementPage: React.FC = () => {
         if (tempThickness) {
             setImplantThickness(tempThickness);
             setIsLongLegConfigOpen(false);
-            setPage('planner-long-leg');
+            setPage(longLegConfigTarget);
         }
     };
 
     const handleReportSelection = (type: 'long-leg' | 'valgus-stress') => {
         setIsReportSelectionOpen(false);
         if (type === 'long-leg') {
+            setPlannerType('long-leg');
             setPage('report');
         } else {
-            setPage('planner-valgus-stress-report');
+            setPlannerType('short-leg');
+            setPage('report');
         }
     };
 
-    const handleDeleteCase = (patientId: string) => {
-        deletePatient(patientId);
+    const handleDeleteCase = async (patientId: string) => {
         setDeleteConfirmId(null);
+        await deletePatient(patientId);
+        setIsPidEdited(false);
+        refreshNextPid();
     };
 
     const handleNewCase = () => {
@@ -564,6 +591,8 @@ const CaseManagementPage: React.FC = () => {
         setPlannerMode(null);
         setLdfaMode(null);
         setImplantThickness(null);
+        setIsPidEdited(false);
+        setFormData(prev => ({ ...prev, pid: '' }));
     };
 
     const handleSwitchCase = () => {
@@ -593,17 +622,15 @@ const CaseManagementPage: React.FC = () => {
                 icon: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" /></svg>
             },
             {
-                page: 'planner-valgus-stress',
-                title: ['Valgus stress film planner', 'for VARUS KNEE'],
-                onClick: () => {
-                    setPage('planner-valgus-stress');
-                },
+                page: 'planner-short-leg',
+                title: ['Short leg film planner', 'for VARUS KNEE'],
+                onClick: handleShortLegVarusClick,
                 icon: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M8.25 15L12 18.75 15.75 15m-7.5-6L12 5.25 15.75 9" /></svg>
             },
             {
                 page: 'planner-long-leg-valgus',
                 title: ['Long leg film Planner', 'for VALGUS KNEE'],
-                onClick: () => { setKneeType('valgus'); setPage('planner-long-leg'); },
+                onClick: () => { setPlannerType('long-leg'); setKneeType('valgus'); setPage('planner-long-leg'); },
                 icon: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M9 4.5v15m6-15v15m-10.875 0h15.75c.621 0 1.125-.504 1.125-1.125V5.625c0-.621-.504-1.125-1.125-1.125H4.125a1.125 1.125 0 00-1.125 1.125v12.75c0 .621.504 1.125 1.125 1.125z" /></svg>
             },
             {
@@ -623,7 +650,7 @@ const CaseManagementPage: React.FC = () => {
             {
                 page: 'simulation',
                 title: ['Resection', 'Simulation'],
-                onClick: () => setPage('simulation'),
+                onClick: () => setPage(plannerType === 'short-leg' ? 'short-leg-simulation' : 'simulation'),
                 icon: (
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-full w-full" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
@@ -659,6 +686,27 @@ const CaseManagementPage: React.FC = () => {
                 icon: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" /></svg>
             },
         ];
+
+    useEffect(() => {
+        if (view !== 'list' || patients.length === 0) return;
+        let cancelled = false;
+        const missing = patients.slice(0, visibleCount).filter(p => !patientLegSides[p.id]);
+        if (missing.length === 0) return;
+        Promise.all(
+            missing.map(async p => {
+                const plans = await getPlansForPatient(p.id);
+                return { id: p.id, legSide: plans[0]?.legSide || 'left' as 'left' | 'right' };
+            })
+        ).then(results => {
+            if (cancelled) return;
+            setPatientLegSides(prev => {
+                const next = { ...prev };
+                results.forEach(r => { next[r.id] = r.legSide; });
+                return next;
+            });
+        });
+        return () => { cancelled = true; };
+    }, [view, patients, visibleCount, patientLegSides]);
 
     const renderListView = () => {
         // Filter patients by search term (case-insensitive)
@@ -740,7 +788,14 @@ const CaseManagementPage: React.FC = () => {
                             <div key={p.id} className="relative bg-[#1a1a1a] border border-[#333333] p-6 rounded-lg flex flex-col md:flex-row justify-between items-start md:items-center hover:border-[#6D282C]/50 transition">
                                 <div className="absolute inset-0 bg-noise opacity-[0.02] pointer-events-none rounded-lg" />
                                 <div className="relative z-10">
-                                    <p className="font-semibold text-2xl text-gray-200">{p.firstName} {p.lastName} (ID: {p.pid || p.id})</p>
+                                    <div className="flex flex-wrap items-center gap-3">
+                                        <p className="font-semibold text-2xl text-gray-200">{p.firstName} {p.lastName} (ID: {p.pid || p.id})</p>
+                                        {patientLegSides[p.id] && (
+                                            <span className="px-2.5 py-0.5 rounded bg-[#6D282C]/30 border border-[#6D282C] text-[#ff8fa3] text-xs font-bold uppercase tracking-wider">
+                                                {patientLegSides[p.id] === 'right' ? 'RIGHT LEG' : 'LEFT LEG'}
+                                            </span>
+                                        )}
+                                    </div>
                                     <p className="text-lg text-gray-500 mt-2">{formatDate(p.date)}</p>
                                 </div>
                                 <div className="flex space-x-4 mt-4 md:mt-0 relative z-10 min-w-[280px] justify-end">
@@ -875,9 +930,11 @@ const CaseManagementPage: React.FC = () => {
                 onSelect={(type) => {
                     setIsIntraOpSelectionOpen(false);
                     if (type === 'long-leg') {
+                        setPlannerType('long-leg');
                         setPage('intra-operative-validation');
                     } else {
-                        setPage('valgus-intra-operative-validation');
+                        setPlannerType('short-leg');
+                        setPage('intra-operative-validation');
                     }
                 }}
             />
@@ -1151,12 +1208,14 @@ const CaseManagementPage: React.FC = () => {
                                             </label>
                                             <input
                                                 type="text"
-                                                id="id"
-                                                value={currentPatientId ? (formData.pid || formData.id) : suggestedId}
-                                                onChange={handleInputChange}
-                                                disabled={true}
-                                                className="w-full h-14 p-3 rounded-md text-lg bg-[#1a1a1a] border border-[#333333] text-gray-400"
-                                                placeholder="Auto-generated ID"
+                                                id="pid"
+                                                value={formData.pid ?? (currentPatientId ? formData.id : suggestedId)}
+                                                onChange={(e) => {
+                                                    setIsPidEdited(true);
+                                                    setFormData(prev => ({ ...prev, pid: e.target.value }));
+                                                }}
+                                                className="w-full h-14 p-3 rounded-md text-lg bg-[#2A2B2C] border border-[#333333] text-gray-200 focus:outline-none focus:border-[#6D282C]"
+                                                placeholder="Enter Patient ID"
                                                 required
                                             />
                                         </div>
@@ -1219,34 +1278,16 @@ const CaseManagementPage: React.FC = () => {
                                 </div>
                             </div>
 
-                            {!isPlanSelected && (
+                            {!isPlanSelected && !currentPatientId && (
                                 <div className="max-w-4xl mx-auto mb-6 p-4 bg-[#6D282C]/15 border border-[#6D282C]/40 rounded-lg flex flex-col sm:flex-row items-center justify-between gap-4 transition-all duration-300">
                                     <div className="flex items-center gap-3">
                                         <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-[#ff8fa3] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                                         </svg>
                                         <p className="text-gray-300 text-base font-medium text-left">
-                                            {currentPatientId ? 'Please select a plan to continue.' : 'Please enter and save patient details to begin planning.'}
+                                            Please enter and save patient details to begin planning.
                                         </p>
                                     </div>
-                                    {currentPatientId && (
-                                        <button
-                                            type="button"
-                                            onClick={() => setPlanModalConfig({ isOpen: true, patientId: currentPatientId, intent: 'load' })}
-                                            className="group relative py-2 px-5 bg-[#6D282C] border border-[#893338] rounded-sm 
-                                                       shadow-[0_2px_8px_rgba(109,40,44,0.3)] 
-                                                       transition-all duration-200 ease-out
-                                                       hover:bg-[#893338] hover:border-[#a04046] hover:shadow-[0_0_12px_rgba(109,40,44,0.5)]
-                                                       active:scale-[0.98] shrink-0"
-                                        >
-                                            <div className="absolute inset-0 bg-noise opacity-[0.1] pointer-events-none" />
-                                            <span className="relative text-xs font-bold text-white tracking-wider">
-                                                SELECT OR CREATE PLAN
-                                            </span>
-                                            <div className="absolute top-0 left-0 w-1 h-1 border-t border-l border-[#ff8fa3]/30 transition-colors group-hover:border-white/50" />
-                                            <div className="absolute bottom-0 right-0 w-1 h-1 border-b border-r border-[#ff8fa3]/30 transition-colors group-hover:border-white/50" />
-                                        </button>
-                                    )}
                                 </div>
                             )}
                         </>

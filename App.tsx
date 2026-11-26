@@ -4,6 +4,9 @@ import { useAppContext } from './context/AppContext';
 import CaseManagementPage from './pages/CaseManagementPage';
 import LongLegPlannerPage from './pages/LongLegPlannerPage';
 import ValgusStressPlannerPage from './pages/ValgusStressPlannerPage';
+import ShortLegPlannerPage from './pages/ShortLegPlannerPage';
+import ShortLegAnalysisPage from './pages/ShortLegAnalysisPage';
+import ShortLegSimulationPage from './pages/ShortLegSimulationPage';
 import ValgusStressAnalysisResultsPage from './pages/ValgusStressAnalysisResultsPage';
 import ValgusStressCoronalBalancingPage from './pages/ValgusStressCoronalBalancingPage';
 import ValgusStressLaxityCheckPage from './pages/ValgusStressLaxityCheckPage';
@@ -94,6 +97,12 @@ const App: React.FC = () => {
                     return <LongLegPlannerPage />;
                 case 'planner-valgus-stress':
                     return <ValgusStressPlannerPage />;
+                case 'planner-short-leg':
+                    return <ShortLegPlannerPage />;
+                case 'short-leg-results-analysis':
+                    return <ShortLegAnalysisPage />;
+                case 'short-leg-simulation':
+                    return <ShortLegSimulationPage />;
                 case 'planner-valgus-stress-results':
                     return <ValgusStressAnalysisResultsPage />;
                 case 'planner-valgus-stress-coronal-balancing':

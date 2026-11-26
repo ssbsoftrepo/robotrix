@@ -31,14 +31,19 @@ const PreOpReportPage: React.FC = () => {
     const {
         patients,
         currentPatientId,
+        plannerType,
         longLegCanvasDataUrl,
         longLegImageSrc,
         longLegResults,
+        valgusCanvasDataUrl,
+        valgusImageSrc,
+        valgusResults,
         simAfterImage,
         femurBoundary,
         tibiaBoundary,
         setPage,
         longLegCoronalBalancingResults,
+        valgusCoronalBalancingResults,
         legSide,
         implantThickness,
         intraOpCoronalBalancingData,
@@ -48,12 +53,19 @@ const PreOpReportPage: React.FC = () => {
         tibialCutSim
     } = useAppContext();
 
-    const preOpXray = isDisplayableImage(longLegCanvasDataUrl)
-        ? longLegCanvasDataUrl
-        : isDisplayableImage(longLegImageSrc)
-            ? longLegImageSrc
+    const isShortLeg = plannerType === 'short-leg';
+    const activeCanvasDataUrl = isShortLeg ? valgusCanvasDataUrl : longLegCanvasDataUrl;
+    const activeImageSrc = isShortLeg ? valgusImageSrc : longLegImageSrc;
+    const activeResults = isShortLeg ? valgusResults : longLegResults;
+    const activeCoronalBalancingResults = isShortLeg ? valgusCoronalBalancingResults : longLegCoronalBalancingResults;
+    const activeAma = isShortLeg ? 6 : (longLegResults.ama ?? 0);
+
+    const preOpXray = isDisplayableImage(activeCanvasDataUrl)
+        ? activeCanvasDataUrl
+        : isDisplayableImage(activeImageSrc)
+            ? activeImageSrc
             : null;
-    const hasPreOpRef = !!(longLegCanvasDataUrl || longLegImageSrc);
+    const hasPreOpRef = !!(activeCanvasDataUrl || activeImageSrc);
 
     const patient = patients.find(p => p.id === currentPatientId);
 
@@ -61,31 +73,36 @@ const PreOpReportPage: React.FC = () => {
         printCurrentPage('Robotrix_PreOp_Report');
     };
 
-    const getFemoralCut = () => {
-        const originalCut = longLegResults.cut;
-        if (!originalCut || originalCut === '--') return '--';
-
-        if (femurBoundary === 'basic') {
-            if (originalCut === '2° valgus cut') return '3° valgus cut';
-            if (originalCut === '6° valgus cut') return '5° valgus cut';
+    const getNumericFemoralCut = (): number | null => {
+        const ldfa = activeResults.ldfa;
+        if (ldfa !== null && ldfa !== undefined) {
+            const targetLdfa = Math.min(ldfa, 92);
+            let rawCut = Math.round((90 - targetLdfa) + activeAma);
+            if (femurBoundary === 'basic') {
+                rawCut = Math.max(3, Math.min(5, rawCut));
+            } else {
+                rawCut = Math.max(2, Math.min(6, rawCut));
+            }
+            return rawCut;
         }
-        return originalCut;
+        return activeCoronalBalancingResults.simFemoralCut ?? null;
+    };
+
+    const getFemoralCut = () => {
+        const numericCut = getNumericFemoralCut();
+        if (numericCut === null) return '--';
+        return `${numericCut}° valgus cut`;
     };
 
     const getTibialCut = () => {
-        const mpta = longLegResults.mpta;
-        if (mpta === null) return '--';
-
-        let varusCut = 0;
-        if (mpta <= 85) varusCut = 4;
-        else if (mpta <= 87) varusCut = 3;
-        else if (mpta <= 88) varusCut = 2;
-        else if (mpta <= 90) varusCut = 1;
-
-        if (tibiaBoundary === 'basic' && varusCut > 2) {
-            varusCut = 2;
+        const femCut = getNumericFemoralCut();
+        if (femCut === null) return '--';
+        let varusCut = Math.round(activeAma - femCut);
+        if (tibiaBoundary === 'basic') {
+            varusCut = Math.max(0, Math.min(2, varusCut));
+        } else {
+            varusCut = Math.max(0, Math.min(4, varusCut));
         }
-
         if (varusCut === 0) return '0° (neutral cut)';
         return `${varusCut}° varus cut`;
     };
@@ -154,15 +171,15 @@ const PreOpReportPage: React.FC = () => {
                     {/* Left Col: Analysis */}
                     <ReportCard title="Pre-Operative Analysis" className="h-full border-t-4 border-t-[#6D282C]">
                         <div className="space-y-1">
-                            <ReportItem label="Femur Type" value={longLegResults.femurType || getFemurType(longLegResults.ldfa)} highlight />
-                            <ReportItem label="JLO Type" value={longLegResults.jloType} highlight />
-                            <ReportItem label="CPAK Classification" value={`CPAK ${longLegResults.cpak}`} highlight />
+                            <ReportItem label="Femur Type" value={activeResults.femurType || getFemurType(activeResults.ldfa)} highlight />
+                            <ReportItem label="JLO Type" value={(activeResults as any).jloType} highlight />
+                            <ReportItem label="CPAK Classification" value={`CPAK ${activeResults.cpak}`} highlight />
                             <div className="py-1"></div>
-                            <ReportItem label="mHKA (Mechanical Axis)" value={`${longLegResults.mhka?.toFixed(1) ?? '--'}°`} />
-                            <ReportItem label="aHKA (Arithmetic HKA)" value={`${longLegResults.ahka?.toFixed(1) ?? '--'}°`} />
-                            <ReportItem label="LDFA (Lateral Distal Femoral Angle)" value={`${longLegResults.ldfa?.toFixed(1) ?? '--'}°`} />
-                            <ReportItem label="MPTA (Medial Proximal Tibial Angle)" value={`${longLegResults.mpta?.toFixed(1) ?? '--'}°`} />
-                            <ReportItem label="JLO (Joint Line Obliquity)" value={`${longLegResults.jlo?.toFixed(1) ?? '--'}°`} />
+                            <ReportItem label="mHKA (Mechanical Axis)" value={`${activeResults.mhka?.toFixed(1) ?? '--'}°`} />
+                            <ReportItem label="aHKA (Arithmetic HKA)" value={`${activeResults.ahka?.toFixed(1) ?? '--'}°`} />
+                            <ReportItem label="LDFA (Lateral Distal Femoral Angle)" value={`${activeResults.ldfa?.toFixed(1) ?? '--'}°`} />
+                            <ReportItem label="MPTA (Medial Proximal Tibial Angle)" value={`${activeResults.mpta?.toFixed(1) ?? '--'}°`} />
+                            <ReportItem label="JLO (Joint Line Obliquity)" value={`${activeResults.jlo?.toFixed(1) ?? '--'}°`} />
                         </div>
                     </ReportCard>
 
@@ -257,7 +274,7 @@ const PreOpReportPage: React.FC = () => {
             <div className="mt-1 flex justify-between px-2 pb-2 relative z-10 shrink-0 no-print">
                 {/* PRE OP - Left with left arrow */}
                 <button
-                    onClick={() => setPage('simulation')}
+                    onClick={() => setPage(isShortLeg ? 'short-leg-simulation' : 'simulation')}
                     className="group relative py-2 px-4 bg-[#252525] border border-[#444444] rounded-sm 
                                shadow-[0_4px_15px_rgba(0,0,0,0.3)] 
                                transition-all duration-300 ease-out

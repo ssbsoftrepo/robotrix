@@ -25,6 +25,7 @@ interface AppContextType extends CaseData {
 
     // Setters for all case data properties
     setLegSide: (side: LegSide) => void;
+    setPlannerType: (type: 'long-leg' | 'short-leg' | null) => void;
     setPlannerMode: (mode: 'basic' | 'advanced' | null) => void;
     setKneeType: (type: KneeType | null) => void;
     setLdfaMode: (mode: 'native' | 'corrected' | null) => void;
@@ -411,6 +412,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
         const fullName = `${patientToSave.firstName || ''} ${patientToSave.lastName || ''}`.trim();
         const payload = {
+            pid: patientToSave.pid?.trim() || undefined,
             name: fullName || 'Unknown',
             age: patientToSave.age ? parseInt(patientToSave.age, 10) : null,
             gender: patientToSave.gender
@@ -671,6 +673,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         pendingSyncCount,
         ...caseData,
         setLegSide: handleSetLegSide,
+        setPlannerType: createSetter('plannerType'),
         setPlannerMode: createSetter('plannerMode'),
         setKneeType: createSetter('kneeType'),
         setLdfaMode: createSetter('ldfaMode'),

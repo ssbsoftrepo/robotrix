@@ -83,7 +83,7 @@ public class SurgeryController {
         if (principal == null || principal.getTenantId() == null) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Access denied");
         }
-        long nextId = patientRepository.countByTenantIdGlobal(principal.getTenantId()) + 1;
+        long nextId = 1;
         String pid = String.format("PID-%04d", nextId);
         while (patientRepository.existsByTenantIdAndPid(principal.getTenantId(), pid)) {
             nextId++;
@@ -101,17 +101,35 @@ public class SurgeryController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Access denied");
         }
         
-        long nextId = patientRepository.countByTenantIdGlobal(principal.getTenantId()) + 1;
-        String pid = String.format("PID-%04d", nextId);
-        while (patientRepository.existsByTenantIdAndPid(principal.getTenantId(), pid)) {
-            nextId++;
+        String customPid = patientDto.getPid() != null ? patientDto.getPid().trim() : "";
+        String pid;
+        if (!customPid.isEmpty()) {
+            if (patientRepository.existsByTenantIdAndPid(principal.getTenantId(), customPid)) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(java.util.Map.of("message", "Patient ID '" + customPid + "' already exists."));
+            }
+            pid = customPid;
+        } else {
+            long nextId = patientRepository.countByTenantIdGlobal(principal.getTenantId()) + 1;
             pid = String.format("PID-%04d", nextId);
+            while (patientRepository.existsByTenantIdAndPid(principal.getTenantId(), pid)) {
+                nextId++;
+                pid = String.format("PID-%04d", nextId);
+            }
         }
         
         Patient patient = new Patient();
         patient.setTenantId(principal.getTenantId());
         patient.setUser(principal.getUserEntity());
         patient.setPid(pid);
+        if (patientDto.getPid() != null && !patientDto.getPid().trim().isEmpty()) {
+            String newPid = patientDto.getPid().trim();
+            if (!newPid.equals(patient.getPid()) && patientRepository.existsByTenantIdAndPid(principal.getTenantId(), newPid)) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(java.util.Map.of("message", "Patient ID '" + newPid + "' already exists."));
+            }
+            patient.setPid(newPid);
+        }
         patient.setName(patientDto.getName());
         patient.setAge(patientDto.getAge());
         patient.setGender(patientDto.getGender());
@@ -138,6 +156,14 @@ public class SurgeryController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Access denied");
         }
 
+        if (patientDto.getPid() != null && !patientDto.getPid().trim().isEmpty()) {
+            String newPid = patientDto.getPid().trim();
+            if (!newPid.equals(patient.getPid()) && patientRepository.existsByTenantIdAndPid(principal.getTenantId(), newPid)) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(java.util.Map.of("message", "Patient ID '" + newPid + "' already exists."));
+            }
+            patient.setPid(newPid);
+        }
         patient.setName(patientDto.getName());
         patient.setAge(patientDto.getAge());
         patient.setGender(patientDto.getGender());
@@ -337,6 +363,7 @@ public class SurgeryController {
 
     @Data
     public static class PatientDto {
+        private String pid;
         private String name;
         private Integer age;
         private String gender;

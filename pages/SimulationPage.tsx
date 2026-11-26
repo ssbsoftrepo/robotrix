@@ -136,25 +136,27 @@ const SimulationPage: React.FC = () => {
     }, [longLegCoronalBalancingResults.simFemoralCut, longLegFunctionalCutDegree]);
 
     const prevBoundaryRef = useRef<{ femur: string | null, tibia: string | null }>({ femur: null, tibia: null });
+    const prevInitialRef = useRef<{ femoral: number | null, tibial: number | null }>({ femoral: null, tibial: null });
 
     useEffect(() => {
         const { initialFemoral, initialTibial } = getBoundaryAdjustedValues();
 
         const isFirstLoad = prevBoundaryRef.current.femur === null;
         const hasBoundaryChanged = !isFirstLoad && (prevBoundaryRef.current.femur !== femurBoundary || prevBoundaryRef.current.tibia !== tibiaBoundary);
+        const hasInitialChanged = !isFirstLoad && (prevInitialRef.current.femoral !== initialFemoral || prevInitialRef.current.tibial !== initialTibial);
 
         // Update tracking ref
         prevBoundaryRef.current = { femur: femurBoundary, tibia: tibiaBoundary };
+        prevInitialRef.current = { femoral: initialFemoral, tibial: initialTibial };
 
-        // Only apply values if the context values are empty (from initial load or cleared by boundary change),
-        // or if the user actually clicked the boundary options in the previous page.
-        if (femoralCutSim === null || tibialCutSim === null || hasBoundaryChanged) {
+        // Apply values if empty, boundary changed, or analysis cut values changed (e.g. re-templated x-ray)
+        if (femoralCutSim === null || tibialCutSim === null || hasBoundaryChanged || hasInitialChanged) {
             setFemoralCutSim(initialFemoral);
             setTibialCutSim(initialTibial);
             setAppliedFemoralCutSim(initialFemoral);
             setAppliedTibialCutSim(initialTibial);
 
-            if (canvasRef.current && (hasBoundaryChanged || femoralCutSim === null || tibialCutSim === null)) {
+            if (canvasRef.current && (hasBoundaryChanged || hasInitialChanged || femoralCutSim === null || tibialCutSim === null)) {
                 setCenterlineX(canvasRef.current.width / 2);
             }
         }

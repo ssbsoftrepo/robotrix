@@ -52,6 +52,7 @@ export interface ValgusResults {
     ldfa: number | null;
     mpta: number | null;
     ahka?: number | null;
+    mhka?: number | null;
     jlo?: number | null;
     tibiaType?: string;
     tibialCut?: string;
@@ -64,6 +65,9 @@ export type KneeType = 'varus' | 'valgus';
 export type Page =
     'case-management' |
     'planner-long-leg' |
+    'planner-short-leg' |
+    'short-leg-results-analysis' |
+    'short-leg-simulation' |
     'planner-valgus-stress' |
     'planner-valgus-stress-results' |
     'planner-valgus-stress-coronal-balancing' |
@@ -110,6 +114,7 @@ export interface IntraOpCoronalBalancingData {
 
 export interface CaseData {
     legSide: LegSide;
+    plannerType?: 'long-leg' | 'short-leg' | null;
     plannerMode: 'basic' | 'advanced' | null;
     kneeType: KneeType | null;
     ldfaMode: 'native' | 'corrected' | null;
@@ -180,6 +185,7 @@ export const initialIntraOpCoronalBalancingData: IntraOpCoronalBalancingData = {
 
 export const initialCaseData: CaseData = {
     legSide: 'left',
+    plannerType: 'long-leg',
     plannerMode: null,
     kneeType: null,
     ldfaMode: null,

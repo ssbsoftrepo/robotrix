@@ -7,12 +7,18 @@ const IntraOperativeValidationPage: React.FC = () => {
         setPage,
         implantThickness,
         longLegResults,
+        valgusResults,
+        plannerType,
         intraOpValidationData,
         setIntraOpValidationData,
         legSide,
         longLegCoronalBalancingResults,
+        valgusCoronalBalancingResults,
         intraOpCoronalBalancingData,
     } = useAppContext();
+
+    const isShortLeg = plannerType === 'short-leg';
+    const activeCoronalBalancingResults = isShortLeg ? valgusCoronalBalancingResults : longLegCoronalBalancingResults;
 
     const isLeftLeg = legSide === 'left';
 
@@ -28,8 +34,8 @@ const IntraOperativeValidationPage: React.FC = () => {
     const thickness = implantThickness ?? 10;
     const targetLateralGap = thickness;
     const targetMedialGap = targetLateralGap - preOpLaxity;
-    const femurCut = longLegCoronalBalancingResults.simFemoralCut ?? 3;
-    const ama = longLegResults.ama ?? 0;
+    const femurCut = activeCoronalBalancingResults.simFemoralCut ?? 3;
+    const ama = isShortLeg ? 6 : (longLegResults.ama ?? 0);
     const anticipatedLateralGap = thickness;
     const anticipatedMedialGapRaw = Math.round(anticipatedLateralGap - (tibiaWidth * Math.tan((ama - femurCut) * Math.PI / 180)));
     const anticipatedMedialGap = Math.max(15, Math.min(anticipatedMedialGapRaw, anticipatedLateralGap));

@@ -112,35 +112,47 @@ const IntraOperativeCoronalBalancingPage: React.FC = () => {
     const {
         setPage,
         longLegResults,
+        valgusResults,
+        plannerType,
         implantThickness,
         intraOpValidationData,
         intraOpCoronalBalancingData,
         setIntraOpCoronalBalancingData,
         longLegCoronalBalancingResults,
+        valgusCoronalBalancingResults,
         setLongLegFunctionalCutDegree,
         longLegFunctionalCutDegree,
+        setValgusFunctionalCutDegree,
+        valgusFunctionalCutDegree,
         legSide,
         tibiaBoundary,
+        femurBoundary,
     } = useAppContext();
+
+    const isShortLeg = plannerType === 'short-leg';
+    const activeResults = isShortLeg ? valgusResults : longLegResults;
+    const activeCoronalBalancingResults = isShortLeg ? valgusCoronalBalancingResults : longLegCoronalBalancingResults;
+    const activeFunctionalCutDegree = isShortLeg ? valgusFunctionalCutDegree : longLegFunctionalCutDegree;
+    const setActiveFunctionalCutDegree = isShortLeg ? setValgusFunctionalCutDegree : setLongLegFunctionalCutDegree;
 
     const isLeftLeg = legSide === 'left';
 
-    // PRE-OP Calculated Tibia Cut (same logic as ResultAnalysisPage)
+    // PRE-OP Calculated Tibia Cut (same logic as ResultAnalysisPage / ShortLegAnalysisPage)
     const preOpTibiaCut = (() => {
-        const mptaVal = longLegResults.mpta;
-        if (mptaVal === null) return { degree: 0, label: '--' };
-        let varusCut = 0;
-        if (mptaVal <= 85) varusCut = 4;
-        else if (mptaVal <= 87) varusCut = 3;
-        else if (mptaVal <= 88) varusCut = 2;
-        else if (mptaVal <= 90) varusCut = 1;
-        if (tibiaBoundary === 'basic' && varusCut > 2) varusCut = 2;
+        const ldfaVal = activeResults.ldfa;
+        if (ldfaVal === null || ldfaVal === undefined) return { degree: 0, label: '--' };
+        const amaVal = isShortLeg ? 6 : (activeResults as any).ama ?? 0;
+        const targetLdfa = Math.min(ldfaVal, 92);
+        let femCut = Math.round((90 - targetLdfa) + amaVal);
+        femCut = femurBoundary === 'basic' ? Math.max(3, Math.min(5, femCut)) : Math.max(2, Math.min(6, femCut));
+        let varusCut = Math.round(amaVal - femCut);
+        varusCut = tibiaBoundary === 'basic' ? Math.max(0, Math.min(2, varusCut)) : Math.max(0, Math.min(4, varusCut));
         return { degree: varusCut, label: varusCut === 0 ? 'neutral' : 'varus' };
     })();
 
     const { additionalFemurCut, additionalTibiaCut, additionalLaxity, functionalTibiaCutDegree } = intraOpCoronalBalancingData;
     const { medialGap, lateralGap, tibiaWidth } = intraOpValidationData;
-    const { simFemoralCut } = longLegCoronalBalancingResults;
+    const { simFemoralCut } = activeCoronalBalancingResults;
 
     const thickness = implantThickness ?? 10;
     const C = tibiaWidth < 55 ? 0.8 : tibiaWidth < 70 ? 1.0 : 1.2;
@@ -151,7 +163,7 @@ const IntraOperativeCoronalBalancingPage: React.FC = () => {
     const displayedLateralGap = baseLateral;
 
     // Gap match check from validation page
-    const ama = longLegResults.ama ?? 0;
+    const ama = isShortLeg ? 6 : (longLegResults.ama ?? 0);
     const anticipatedLateralGap = thickness;
     const anticipatedMedialGap = Math.round(anticipatedLateralGap - (tibiaWidth * Math.tan((ama - plannedFemurCut) * Math.PI / 180)));
     const medialDiff = medialGap - anticipatedMedialGap;
@@ -180,18 +192,18 @@ const IntraOperativeCoronalBalancingPage: React.FC = () => {
             ...prev,
             functionalTibiaCutDegree: angle
         }));
-        setLongLegFunctionalCutDegree(angle);
+        setActiveFunctionalCutDegree(angle);
     };
 
     React.useEffect(() => {
         if (functionalTibiaCutDegree === null || functionalTibiaCutDegree === undefined) {
-            const initialCut = longLegFunctionalCutDegree !== null ? longLegFunctionalCutDegree : recommendedTheta;
+            const initialCut = activeFunctionalCutDegree !== null ? activeFunctionalCutDegree : recommendedTheta;
             setSelectedJig(initialCut);
             setIntraOpCoronalBalancingData(prev => ({
                 ...prev,
                 functionalTibiaCutDegree: initialCut
             }));
-            setLongLegFunctionalCutDegree(initialCut);
+            setActiveFunctionalCutDegree(initialCut);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -258,9 +270,9 @@ const IntraOperativeCoronalBalancingPage: React.FC = () => {
         };
     }, [updateImageRect, isLeftLeg]);
 
-    const nativeLDFA = longLegResults.ldfa ?? 87;
-    const nativeMPTA = longLegResults.mpta ?? 87;
-    let nativeCPAK = longLegResults.cpak;
+    const nativeLDFA = activeResults.ldfa ?? 87;
+    const nativeMPTA = activeResults.mpta ?? 87;
+    let nativeCPAK = activeResults.cpak;
 
     if (!nativeCPAK || ['--', 'N/A'].includes(nativeCPAK)) {
         const currentAhka = nativeMPTA - nativeLDFA;

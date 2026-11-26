@@ -166,7 +166,10 @@ const ResultAnalysisPage: React.FC = () => {
         femurBoundary, setFemurBoundary,
         tibiaBoundary, setTibiaBoundary,
         longLegCoronalBalancingResults, setLongLegCoronalBalancingResults,
-        longLegFunctionalCutDegree, setLongLegFunctionalCutDegree
+        longLegFunctionalCutDegree, setLongLegFunctionalCutDegree,
+        setFemoralCutSim, setTibialCutSim,
+        setAppliedFemoralCutSim, setAppliedTibialCutSim,
+        setPlannerType
     } = useAppContext();
 
     const [showCpakModal, setShowCpakModal] = useState(false);
@@ -179,38 +182,44 @@ const ResultAnalysisPage: React.FC = () => {
     const hasPreOpRef = !!(longLegCanvasDataUrl || longLegImageSrc);
 
     useEffect(() => {
+        setPlannerType('long-leg');
         if (femurBoundary === null) setFemurBoundary('basic');
         if (tibiaBoundary === null) setTibiaBoundary('basic');
-    }, [femurBoundary, tibiaBoundary, setFemurBoundary, setTibiaBoundary]);
+    }, [femurBoundary, tibiaBoundary, setFemurBoundary, setTibiaBoundary, setPlannerType]);
+
+    const getNumericFemoralCut = (): number | null => {
+        const { ldfa, ama } = longLegResults;
+        if (ldfa === null || ldfa === undefined) return null;
+        const targetLdfa = Math.min(ldfa, 92);
+        const amaValue = ama ?? 0;
+        let rawCut = Math.round((90 - targetLdfa) + amaValue);
+
+        if (femurBoundary === 'basic') {
+            rawCut = Math.max(3, Math.min(5, rawCut));
+        } else {
+            rawCut = Math.max(2, Math.min(6, rawCut));
+        }
+        return rawCut;
+    };
 
     const getFemoralCut = () => {
-        const { ldfa, ama } = longLegResults;
-        if (ldfa !== null) {
-            const amaValue = ama ?? 0;
-            let rawCut = Math.round((90 - ldfa) + amaValue);
-            
-            if (femurBoundary === 'basic') {
-                rawCut = Math.max(3, Math.min(5, rawCut));
-            } else {
-                rawCut = Math.max(2, Math.min(6, rawCut));
-            }
-            return `${rawCut}° valgus cut`;
-        }
-        return '--';
+        const femCut = getNumericFemoralCut();
+        if (femCut === null) return '--';
+        return `${femCut}° valgus cut`;
     };
 
     const getTibialCut = () => {
-        const mpta = longLegResults.mpta;
-        if (mpta === null) return '--';
-        
-        let rawCut = Math.round(90 - mpta);
-        
+        const femCut = getNumericFemoralCut();
+        if (femCut === null) return '--';
+        const amaValue = longLegResults.ama ?? 0;
+        let rawCut = Math.round(amaValue - femCut);
+
         if (tibiaBoundary === 'basic') {
             rawCut = Math.max(0, Math.min(2, rawCut));
         } else {
             rawCut = Math.max(0, Math.min(4, rawCut));
         }
-        
+
         if (rawCut === 0) return '0° (neutral cut)';
         return `${rawCut}° varus`;
     };
@@ -237,12 +246,16 @@ const ResultAnalysisPage: React.FC = () => {
         // Update if different
         if (longLegCoronalBalancingResults.simFemoralCut !== numericFemoralCut) {
             setLongLegCoronalBalancingResults({ ...longLegCoronalBalancingResults, simFemoralCut: numericFemoralCut });
+            setFemoralCutSim(null);
+            setAppliedFemoralCutSim(null);
         }
 
         if (longLegFunctionalCutDegree !== numericTibialCut) {
             setLongLegFunctionalCutDegree(numericTibialCut);
+            setTibialCutSim(null);
+            setAppliedTibialCutSim(null);
         }
-    }, [displayFemoralCut, displayTibialCut, longLegCoronalBalancingResults, setLongLegCoronalBalancingResults, longLegFunctionalCutDegree, setLongLegFunctionalCutDegree]);
+    }, [displayFemoralCut, displayTibialCut, longLegCoronalBalancingResults, setLongLegCoronalBalancingResults, longLegFunctionalCutDegree, setLongLegFunctionalCutDegree, setFemoralCutSim, setTibialCutSim, setAppliedFemoralCutSim, setAppliedTibialCutSim]);
 
     const showLdfaWarning = longLegResults.ldfa !== null && longLegResults.ldfa <= 86;
     const showMptaWarning = longLegResults.mpta !== null && longLegResults.mpta <= 84;
