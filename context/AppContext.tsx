@@ -46,6 +46,7 @@ interface AppContextType extends CaseData {
     setValgusCanvasDataUrl: (url: string | null) => void;
 
     setSimAfterImage: (url: string | null) => void;
+    setShortLegSimAfterImage: (url: string | null) => void;
     setFemoralCutSim: (cut: number | null) => void;
     setTibialCutSim: (cut: number | null) => void;
     setAppliedFemoralCutSim: (cut: number | null) => void;
@@ -62,6 +63,10 @@ interface AppContextType extends CaseData {
     setPostOpValgusImage: (src: string | null) => void;
     setPostOpValgusLandmarks: React.Dispatch<React.SetStateAction<Landmarks>>;
     setPostOpValgusResults: (results: Partial<ValgusResults>) => void;
+
+    setPostOpShortLegImage: (src: string | null) => void;
+    setPostOpShortLegLandmarks: React.Dispatch<React.SetStateAction<Landmarks>>;
+    setPostOpShortLegResults: (results: Partial<ValgusResults>) => void;
 
     setLongLegCoronalBalancingMainImage: (src: string | null) => void;
     setLongLegCoronalBalancingBlockImage: (src: string | null) => void;
@@ -691,6 +696,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setValgusResults: createSetter('valgusResults'),
         setValgusCanvasDataUrl: createSetter('valgusCanvasDataUrl'),
         setSimAfterImage: createSetter('simAfterImage'),
+        setShortLegSimAfterImage: createSetter('shortLegSimAfterImage'),
         setFemoralCutSim: createSetter('femoralCutSim'),
         setTibialCutSim: createSetter('tibialCutSim'),
         setAppliedFemoralCutSim: createSetter('appliedFemoralCutSim'),
@@ -705,6 +711,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setPostOpValgusImage: createSetter('postOpValgusImage'),
         setPostOpValgusLandmarks: createSetter('postOpValgusLandmarks'),
         setPostOpValgusResults: createSetter('postOpValgusResults'),
+
+        setPostOpShortLegImage: createSetter('postOpShortLegImage'),
+        setPostOpShortLegLandmarks: createSetter('postOpShortLegLandmarks'),
+        setPostOpShortLegResults: createSetter('postOpShortLegResults'),
 
         setLongLegCoronalBalancingMainImage: createSetter('longLegCoronalBalancingMainImage'),
         setLongLegCoronalBalancingBlockImage: createSetter('longLegCoronalBalancingBlockImage'),

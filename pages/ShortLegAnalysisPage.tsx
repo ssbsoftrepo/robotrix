@@ -171,6 +171,7 @@ const ShortLegAnalysisPage: React.FC = () => {
         valgusFunctionalCutDegree, setValgusFunctionalCutDegree,
         setFemoralCutSim, setTibialCutSim,
         setAppliedFemoralCutSim, setAppliedTibialCutSim,
+        plannerType,
         setPlannerType
     } = useAppContext();
 
@@ -184,10 +185,16 @@ const ShortLegAnalysisPage: React.FC = () => {
     const hasPreOpRef = !!(valgusCanvasDataUrl || valgusImageSrc);
 
     useEffect(() => {
-        setPlannerType('short-leg');
+        if (plannerType !== 'short-leg') {
+            setPlannerType('short-leg');
+            setFemoralCutSim(null);
+            setTibialCutSim(null);
+            setAppliedFemoralCutSim(null);
+            setAppliedTibialCutSim(null);
+        }
         if (femurBoundary === null) setFemurBoundary('basic');
         if (tibiaBoundary === null) setTibiaBoundary('basic');
-    }, [femurBoundary, tibiaBoundary, setFemurBoundary, setTibiaBoundary, setPlannerType]);
+    }, [plannerType, femurBoundary, tibiaBoundary, setFemurBoundary, setTibiaBoundary, setPlannerType, setFemoralCutSim, setTibialCutSim, setAppliedFemoralCutSim, setAppliedTibialCutSim]);
 
     const getNumericFemoralCut = (): number | null => {
         const ldfa = valgusResults.ldfa;

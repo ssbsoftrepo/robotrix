@@ -9,16 +9,22 @@ const IntraOperativeValidationPage: React.FC = () => {
         longLegResults,
         valgusResults,
         plannerType,
-        intraOpValidationData,
-        setIntraOpValidationData,
+        intraOpValidationData: longLegIntraOpValidationData,
+        setIntraOpValidationData: setLongLegIntraOpValidationData,
+        valgusIntraOpValidationData,
+        setValgusIntraOpValidationData,
         legSide,
         longLegCoronalBalancingResults,
         valgusCoronalBalancingResults,
-        intraOpCoronalBalancingData,
+        intraOpCoronalBalancingData: longLegIntraOpCoronalData,
+        valgusIntraOpCoronalBalancingData,
     } = useAppContext();
 
     const isShortLeg = plannerType === 'short-leg';
     const activeCoronalBalancingResults = isShortLeg ? valgusCoronalBalancingResults : longLegCoronalBalancingResults;
+    const intraOpValidationData = isShortLeg ? valgusIntraOpValidationData : longLegIntraOpValidationData;
+    const setIntraOpValidationData = isShortLeg ? setValgusIntraOpValidationData : setLongLegIntraOpValidationData;
+    const intraOpCoronalBalancingData = isShortLeg ? valgusIntraOpCoronalBalancingData : longLegIntraOpCoronalData;
 
     const isLeftLeg = legSide === 'left';
 

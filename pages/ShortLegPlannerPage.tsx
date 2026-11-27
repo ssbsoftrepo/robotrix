@@ -135,11 +135,11 @@ const computeMechanicalAxisPoint = (
     // 6 degrees in radians
     const offsetRad = (VCA_DEGREES * Math.PI) / 180;
     
-    // For left leg: dotted line is to the LEFT of green line (rotate clockwise when looking from knee upward)
-    // For right leg: dotted line is to the RIGHT of green line (rotate counter-clockwise)
-    const newAngle = legSide === 'left' 
-        ? currentAngle + offsetRad  // rotate clockwise (in screen coords, positive y is down)
-        : currentAngle - offsetRad; // rotate counter-clockwise
+    // For left leg: dotted line is to the LEFT of green line (in screen coords where y is down & femur goes up, -offsetRad goes left)
+    // For right leg: dotted line is to the RIGHT of green line (+offsetRad goes right)
+    const newAngle = legSide === 'left'
+        ? currentAngle - offsetRad
+        : currentAngle + offsetRad;
     
     const length = Math.sqrt(dx * dx + dy * dy);
     return {
@@ -350,13 +350,13 @@ const LandmarkGuideImage: React.FC<{ landmarkKey: string | null }> = ({ landmark
     const guides: Record<string, { title: string; description: string; image: string }> = {
         femurAnatomicAxis: {
             title: '1. Femur Anatomic Axis',
-            description: 'Mark from knee centre and the mid shaft of the femur. A dotted white line at 6° from the green line represents the mechanical axis.',
-            image: '/guides/guide_short_leg_femur_axis.jpg',
+            description: 'The femoral mechanical axis can be inferred from the femoral anatomical axis, which typically forms an average angle of 6°. To define the femoral anatomical axis, position one end of the line at the center of the femoral canal and the other end at the center of the knee joint.',
+            image: '/guides/guide_short_leg_femur_axis.png',
         },
         tibiaMechanicalAxis: {
             title: '2. Tibia Mechanical Axis',
-            description: 'Mark from the same knee centre to mid shaft of the tibia bone.',
-            image: '/guides/guide_short_leg_tibia_axis.jpg',
+            description: 'To define the tibial mechanical axis, position one end of the line at the center of the knee joint and extend the other end to the center of the ankle joint.',
+            image: '/guides/guide_short_leg_tibia_axis.png',
         },
         femoralJointLine: {
             title: '3. Femoral Articulating Line',

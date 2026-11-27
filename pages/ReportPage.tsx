@@ -64,15 +64,18 @@ const ReportPage: React.FC = () => {
         valgusCanvasDataUrl,
         valgusImageSrc,
         valgusResults,
-        simAfterImage,
+        simAfterImage: longLegSimAfterImage,
+        shortLegSimAfterImage,
         femurBoundary,
         tibiaBoundary,
         setPage,
         longLegCoronalBalancingResults,
         valgusCoronalBalancingResults,
         legSide,
-        intraOpValidationData,
-        intraOpCoronalBalancingData,
+        intraOpValidationData: longLegIntraOpValidationData,
+        valgusIntraOpValidationData,
+        intraOpCoronalBalancingData: longLegIntraOpCoronalData,
+        valgusIntraOpCoronalBalancingData,
         longLegFunctionalCutDegree,
         valgusFunctionalCutDegree,
         lateralLaxity,
@@ -84,6 +87,9 @@ const ReportPage: React.FC = () => {
     } = useAppContext();
 
     const isShortLeg = plannerType === 'short-leg';
+    const simAfterImage = isShortLeg ? shortLegSimAfterImage : longLegSimAfterImage;
+    const intraOpValidationData = isShortLeg ? valgusIntraOpValidationData : longLegIntraOpValidationData;
+    const intraOpCoronalBalancingData = isShortLeg ? valgusIntraOpCoronalBalancingData : longLegIntraOpCoronalData;
     const activeCanvasDataUrl = isShortLeg ? valgusCanvasDataUrl : longLegCanvasDataUrl;
     const activeImageSrc = isShortLeg ? valgusImageSrc : longLegImageSrc;
     const activeResults = isShortLeg ? valgusResults : longLegResults;

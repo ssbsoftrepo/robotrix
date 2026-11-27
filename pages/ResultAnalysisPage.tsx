@@ -169,6 +169,7 @@ const ResultAnalysisPage: React.FC = () => {
         longLegFunctionalCutDegree, setLongLegFunctionalCutDegree,
         setFemoralCutSim, setTibialCutSim,
         setAppliedFemoralCutSim, setAppliedTibialCutSim,
+        plannerType,
         setPlannerType
     } = useAppContext();
 
@@ -182,10 +183,16 @@ const ResultAnalysisPage: React.FC = () => {
     const hasPreOpRef = !!(longLegCanvasDataUrl || longLegImageSrc);
 
     useEffect(() => {
-        setPlannerType('long-leg');
+        if (plannerType !== 'long-leg') {
+            setPlannerType('long-leg');
+            setFemoralCutSim(null);
+            setTibialCutSim(null);
+            setAppliedFemoralCutSim(null);
+            setAppliedTibialCutSim(null);
+        }
         if (femurBoundary === null) setFemurBoundary('basic');
         if (tibiaBoundary === null) setTibiaBoundary('basic');
-    }, [femurBoundary, tibiaBoundary, setFemurBoundary, setTibiaBoundary, setPlannerType]);
+    }, [plannerType, femurBoundary, tibiaBoundary, setFemurBoundary, setTibiaBoundary, setPlannerType, setFemoralCutSim, setTibialCutSim, setAppliedFemoralCutSim, setAppliedTibialCutSim]);
 
     const getNumericFemoralCut = (): number | null => {
         const { ldfa, ama } = longLegResults;

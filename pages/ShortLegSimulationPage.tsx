@@ -16,8 +16,8 @@ const computeMechanicalTopPoint = (
     const currentAngle = Math.atan2(dy, dx);
     const offsetRad = (VCA_DEGREES * Math.PI) / 180;
     const newAngle = legSide === 'left'
-        ? currentAngle + offsetRad
-        : currentAngle - offsetRad;
+        ? currentAngle - offsetRad
+        : currentAngle + offsetRad;
     const length = Math.sqrt(dx * dx + dy * dy);
     return {
         x: kneeCenter.x + length * Math.cos(newAngle),
@@ -114,7 +114,7 @@ const ShortLegSimulationPage: React.FC = () => {
         valgusImageSrc,
         valgusLandmarks,
         valgusCanvasDataUrl,
-        setSimAfterImage,
+        setShortLegSimAfterImage,
         legSide,
         setPage,
         setPreviousPage,
@@ -377,10 +377,10 @@ const ShortLegSimulationPage: React.FC = () => {
     useEffect(() => {
         return () => {
             if (canvasRef.current) {
-                setSimAfterImage(canvasRef.current.toDataURL('image/png'));
+                setShortLegSimAfterImage(canvasRef.current.toDataURL('image/png'));
             }
         };
-    }, [setSimAfterImage]);
+    }, [setShortLegSimAfterImage]);
 
     const handleCanvasMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
         const rect = e.currentTarget.getBoundingClientRect();
@@ -565,7 +565,7 @@ const ShortLegSimulationPage: React.FC = () => {
                 <button
                     onClick={() => {
                         if (canvasRef.current) {
-                            setSimAfterImage(canvasRef.current.toDataURL('image/png'));
+                            setShortLegSimAfterImage(canvasRef.current.toDataURL('image/png'));
                         }
                         setPage('short-leg-results-analysis');
                     }}
@@ -590,7 +590,7 @@ const ShortLegSimulationPage: React.FC = () => {
                 <button
                     onClick={() => {
                         if (canvasRef.current) {
-                            setSimAfterImage(canvasRef.current.toDataURL('image/png'));
+                            setShortLegSimAfterImage(canvasRef.current.toDataURL('image/png'));
                         }
                         setPreviousPage('short-leg-simulation');
                         setPage('intra-op-instructions');

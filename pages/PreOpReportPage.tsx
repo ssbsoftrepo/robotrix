@@ -38,7 +38,8 @@ const PreOpReportPage: React.FC = () => {
         valgusCanvasDataUrl,
         valgusImageSrc,
         valgusResults,
-        simAfterImage,
+        simAfterImage: longLegSimAfterImage,
+        shortLegSimAfterImage,
         femurBoundary,
         tibiaBoundary,
         setPage,
@@ -46,7 +47,8 @@ const PreOpReportPage: React.FC = () => {
         valgusCoronalBalancingResults,
         legSide,
         implantThickness,
-        intraOpCoronalBalancingData,
+        intraOpCoronalBalancingData: longLegIntraOpCoronalData,
+        valgusIntraOpCoronalBalancingData,
         appliedFemoralCutSim,
         appliedTibialCutSim,
         femoralCutSim,
@@ -54,6 +56,8 @@ const PreOpReportPage: React.FC = () => {
     } = useAppContext();
 
     const isShortLeg = plannerType === 'short-leg';
+    const simAfterImage = isShortLeg ? shortLegSimAfterImage : longLegSimAfterImage;
+    const intraOpCoronalBalancingData = isShortLeg ? valgusIntraOpCoronalBalancingData : longLegIntraOpCoronalData;
     const activeCanvasDataUrl = isShortLeg ? valgusCanvasDataUrl : longLegCanvasDataUrl;
     const activeImageSrc = isShortLeg ? valgusImageSrc : longLegImageSrc;
     const activeResults = isShortLeg ? valgusResults : longLegResults;

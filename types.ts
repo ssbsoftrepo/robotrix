@@ -81,6 +81,7 @@ export type Page =
     'results-analysis' |
     'past-case-result' |
     'past-case-valgus-result' |
+    'short-leg-post-op-verification' |
     'planner-long-leg-laxity-check' |
     'planner-long-leg-coronal-balancing' |
     'planner-long-leg-functional-tibial-cut' |
@@ -135,6 +136,7 @@ export interface CaseData {
     valgusCanvasDataUrl: string | null;
 
     simAfterImage: string | null;
+    shortLegSimAfterImage?: string | null;
     femoralCutSim: number | null;
     tibialCutSim: number | null;
     appliedFemoralCutSim: number | null;
@@ -151,6 +153,10 @@ export interface CaseData {
     postOpValgusImage: string | null;
     postOpValgusLandmarks: Landmarks;
     postOpValgusResults: Partial<ValgusResults>;
+
+    postOpShortLegImage: string | null;
+    postOpShortLegLandmarks: Landmarks;
+    postOpShortLegResults: Partial<ValgusResults>;
 
     longLegCoronalBalancingMainImage: string | null;
     longLegCoronalBalancingBlockImage: string | null;
@@ -203,6 +209,7 @@ export const initialCaseData: CaseData = {
     valgusResults: initialValgusResults,
     valgusCanvasDataUrl: null,
     simAfterImage: null,
+    shortLegSimAfterImage: null,
     femoralCutSim: null,
     tibialCutSim: null,
     appliedFemoralCutSim: null,
@@ -216,6 +223,9 @@ export const initialCaseData: CaseData = {
     postOpValgusImage: null,
     postOpValgusLandmarks: {},
     postOpValgusResults: {},
+    postOpShortLegImage: null,
+    postOpShortLegLandmarks: {},
+    postOpShortLegResults: {},
     longLegCoronalBalancingMainImage: null,
     longLegCoronalBalancingBlockImage: null,
     longLegFunctionalTibialCutImage: null,

@@ -115,9 +115,12 @@ const IntraOperativeCoronalBalancingPage: React.FC = () => {
         valgusResults,
         plannerType,
         implantThickness,
-        intraOpValidationData,
-        intraOpCoronalBalancingData,
-        setIntraOpCoronalBalancingData,
+        intraOpValidationData: longLegIntraOpValidationData,
+        valgusIntraOpValidationData,
+        intraOpCoronalBalancingData: longLegIntraOpCoronalData,
+        setIntraOpCoronalBalancingData: setLongLegIntraOpCoronalData,
+        valgusIntraOpCoronalBalancingData,
+        setValgusIntraOpCoronalBalancingData,
         longLegCoronalBalancingResults,
         valgusCoronalBalancingResults,
         setLongLegFunctionalCutDegree,
@@ -134,6 +137,9 @@ const IntraOperativeCoronalBalancingPage: React.FC = () => {
     const activeCoronalBalancingResults = isShortLeg ? valgusCoronalBalancingResults : longLegCoronalBalancingResults;
     const activeFunctionalCutDegree = isShortLeg ? valgusFunctionalCutDegree : longLegFunctionalCutDegree;
     const setActiveFunctionalCutDegree = isShortLeg ? setValgusFunctionalCutDegree : setLongLegFunctionalCutDegree;
+    const intraOpValidationData = isShortLeg ? valgusIntraOpValidationData : longLegIntraOpValidationData;
+    const intraOpCoronalBalancingData = isShortLeg ? valgusIntraOpCoronalBalancingData : longLegIntraOpCoronalData;
+    const setIntraOpCoronalBalancingData = isShortLeg ? setValgusIntraOpCoronalBalancingData : setLongLegIntraOpCoronalData;
 
     const isLeftLeg = legSide === 'left';
 

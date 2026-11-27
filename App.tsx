@@ -16,6 +16,7 @@ import ResultAnalysisPage from './pages/ResultAnalysisPage';
 import PastCaseResultPage from './pages/PastCaseResultPage';
 import ValgusStressReportPage from './pages/ValgusStressReportPage';
 import PastCaseValgusResultPage from './pages/PastCaseValgusResultPage';
+import ShortLegPostOpVerificationPage from './pages/ShortLegPostOpVerificationPage';
 import LongLegLaxityCheckPage from './pages/LongLegLaxityCheckPage';
 import LongLegCoronalBalancingPage from './pages/LongLegCoronalBalancingPage';
 import LongLegFunctionalTibialCutPage from './pages/LongLegFunctionalTibialCutPage';
@@ -143,6 +144,8 @@ const App: React.FC = () => {
                     return <PastCaseResultPage />;
                 case 'past-case-valgus-result':
                     return <PastCaseValgusResultPage />;
+                case 'short-leg-post-op-verification':
+                    return <ShortLegPostOpVerificationPage />;
                 default:
                     return <CaseManagementPage />;
             }

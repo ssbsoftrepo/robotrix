@@ -10,21 +10,31 @@ const IntraOpInstructionsPage: React.FC = () => {
         implantThickness,
         intraOpCoronalBalancingData,
         setIntraOpCoronalBalancingData,
+        valgusIntraOpCoronalBalancingData,
+        setValgusIntraOpCoronalBalancingData,
+        longLegCoronalBalancingResults,
+        valgusCoronalBalancingResults,
+        plannerType,
         kneeType,
     } = useAppContext();
 
-    // Use appliedFemoralCutSim
-    const femoralValue = appliedFemoralCutSim ?? 0;
+    const isShortLeg = plannerType === 'short-leg';
+    const activeIntraOpCoronalData = isShortLeg ? valgusIntraOpCoronalBalancingData : intraOpCoronalBalancingData;
+    const setActiveIntraOpCoronalData = isShortLeg ? setValgusIntraOpCoronalBalancingData : setIntraOpCoronalBalancingData;
+
+    const femoralValue = isShortLeg
+        ? ((previousPage === 'short-leg-simulation' && appliedFemoralCutSim !== null) ? appliedFemoralCutSim : (valgusCoronalBalancingResults.simFemoralCut ?? 0))
+        : ((previousPage === 'simulation' && appliedFemoralCutSim !== null) ? appliedFemoralCutSim : (longLegCoronalBalancingResults.simFemoralCut ?? appliedFemoralCutSim ?? 0));
     const thickness = implantThickness ?? 18;
 
     // Pre-op laxity from coronal balancing data
-    const preOpLaxity = intraOpCoronalBalancingData.additionalLaxity;
+    const preOpLaxity = activeIntraOpCoronalData.additionalLaxity;
 
     const targetLateralGap = thickness;
     const targetMedialGap = targetLateralGap - preOpLaxity; // 1 deg ≈ 1mm
 
     const handleLaxityChange = (delta: number) => {
-        setIntraOpCoronalBalancingData(prev => ({
+        setActiveIntraOpCoronalData(prev => ({
             ...prev,
             additionalLaxity: Math.max(0, prev.additionalLaxity + delta)
         }));

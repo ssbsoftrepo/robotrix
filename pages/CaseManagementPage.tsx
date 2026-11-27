@@ -65,7 +65,7 @@ const ResultTypeModal: React.FC<{
                         onClick={() => onSelect('valgus-stress')}
                         className="p-4 rounded-lg border border-[#333333] bg-[#1a1a1a] hover:bg-[#6D282C]/20 hover:border-[#6D282C] transition flex flex-col items-center group"
                     >
-                        <span className="text-xl font-bold text-gray-200 group-hover:text-[#ff8fa3]">Valgus Stress Film Result Verification</span>
+                        <span className="text-xl font-bold text-gray-200 group-hover:text-[#ff8fa3]">Short Leg Film Result Verification</span>
                     </button>
                 </div>
             </div>
@@ -143,171 +143,37 @@ const IntraOpSelectionModal: React.FC<{
     );
 };
 
-const PlanSelectionModal: React.FC<{
+
+const SimulationSelectionModal: React.FC<{
     isOpen: boolean;
     onClose: () => void;
-    patientId: string;
-    onSelectPlan: (planId: string) => void;
-    intent: 'load' | 'result' | 'report';
-}> = ({ isOpen, onClose, patientId, onSelectPlan, intent }) => {
-    const [plans, setPlans] = useState<PlanMetadata[]>([]);
-    const [loading, setLoading] = useState(false);
-    const [isCreating, setIsCreating] = useState(false);
-    const [newLegSide, setNewLegSide] = useState<'left' | 'right'>('left');
-    const [error, setError] = useState<string | null>(null);
-
-    useEffect(() => {
-        if (isOpen && patientId) {
-            setLoading(true);
-            setError(null);
-            getPlansForPatient(patientId).then(p => {
-                setPlans(p);
-                setLoading(false);
-            });
-        }
-    }, [isOpen, patientId]);
-
-    const handleCreate = async () => {
-        setLoading(true);
-        setError(null);
-        try {
-            const newId = await createNewPlan(patientId, newLegSide);
-            onSelectPlan(newId);
-            setNewLegSide('left');
-            setIsCreating(false);
-        } catch (e) {
-            console.error(e);
-            setError('Failed to create plan.');
-        } finally {
-            setLoading(false);
-        }
-    };
-
+    onSelect: (type: 'long-leg' | 'short-leg') => void;
+}> = ({ isOpen, onClose, onSelect }) => {
     if (!isOpen) return null;
-
     return (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="relative bg-gradient-to-br from-[#1E1E1E] to-[#181818] p-6 rounded-lg max-w-2xl w-full max-h-[80vh] flex flex-col border border-[#333333] shadow-2xl">
+            <div className="relative bg-gradient-to-br from-[#1E1E1E] to-[#181818] p-8 rounded-lg max-w-2xl text-center shadow-2xl w-full border border-[#333333]">
                 <div className="absolute inset-0 bg-noise opacity-[0.02] pointer-events-none rounded-lg" />
                 <button type="button" onClick={onClose} className="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors z-20">
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
                     </svg>
                 </button>
-                <h3 className="text-2xl font-bold text-[#E0E0E0] mb-6 relative z-10 uppercase">
-                    {intent === 'load' ? 'Select or Create a Plan' : 'Select a Plan'}
-                </h3>
-
-                {loading && <p className="text-center text-gray-500">Loading...</p>}
-
-                {!loading && !isCreating && (
-                    <div className="flex-grow overflow-y-auto space-y-3 mb-6 relative z-10">
-                        {plans.length === 0 ? (
-                            <p className="text-gray-500 text-center">No plans found. Create one to start.</p>
-                        ) : (
-                            plans.map(plan => (
-                                <button
-                                    key={plan.id}
-                                    onClick={() => onSelectPlan(plan.id)}
-                                    className="w-full text-left p-4 rounded-lg bg-[#1a1a1a] hover:bg-[#252525] border border-[#333333] hover:border-[#6D282C]/70 transition flex justify-between items-center group"
-                                >
-                                    <div>
-                                        <p className="font-bold text-gray-200 text-lg">{plan.name}</p>
-                                        <div className="flex items-center space-x-2 text-sm text-gray-500">
-                                            <span>Created: {formatDate(plan.createdAt)}</span>
-                                            <span>•</span>
-                                            <span className="text-[#6D282C] font-medium">
-                                                {plan.legSide === 'right' ? 'Right Leg' : 'Left Leg'}
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <span className="text-gray-500 opacity-0 group-hover:opacity-100 transition flex items-center gap-1">
-                                        Load
-                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                                            <path fillRule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clipRule="evenodd" />
-                                        </svg>
-                                    </span>
-                                </button>
-                            ))
-                        )}
-                    </div>
-                )}
-
-                {isCreating && (
-                    <div className="mb-6 relative z-10">
-                        <label className="block text-gray-400 mb-2">Select Leg Side</label>
-                        <div className="flex gap-4 mb-4">
-                            <button
-                                onClick={() => {
-                                    setNewLegSide('left');
-                                    setError(null);
-                                }}
-                                className={`flex-1 p-3 rounded border transition-colors font-bold ${newLegSide === 'left' ? 'border-[#6D282C] bg-[#6D282C]/20 text-[#ff8fa3]' : 'border-[#333333] bg-[#1a1a1a] text-gray-400 hover:border-[#444444]'}`}
-                            >
-                                Left Leg
-                            </button>
-                            <button
-                                onClick={() => {
-                                    setNewLegSide('right');
-                                    setError(null);
-                                }}
-                                className={`flex-1 p-3 rounded border transition-colors font-bold ${newLegSide === 'right' ? 'border-[#6D282C] bg-[#6D282C]/20 text-[#ff8fa3]' : 'border-[#333333] bg-[#1a1a1a] text-gray-400 hover:border-[#444444]'}`}
-                            >
-                                Right Leg
-                            </button>
-                        </div>
-                        {error && <p className="text-red-500 text-sm mb-4">{error}</p>}
-                        <div className="flex space-x-3">
-                            {/* Create Plan - Primary Button */}
-                            <button
-                                onClick={handleCreate}
-                                className="group relative flex-1 py-3 bg-[#6D282C] border border-[#893338] rounded-sm 
-                                           shadow-[0_4px_15px_rgba(109,40,44,0.3)] 
-                                           transition-all duration-300 ease-out
-                                           hover:bg-[#893338] hover:border-[#a04046] hover:shadow-[0_0_20px_rgba(109,40,44,0.5)]
-                                           active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                                <div className="absolute inset-0 bg-noise opacity-[0.1] pointer-events-none" />
-                                <span className="relative font-bold text-white tracking-wider">CREATE PLAN</span>
-                                <div className="absolute top-0 left-0 w-1.5 h-1.5 border-t border-l border-[#ff8fa3]/30 transition-colors group-hover:border-white/50" />
-                                <div className="absolute bottom-0 right-0 w-1.5 h-1.5 border-b border-r border-[#ff8fa3]/30 transition-colors group-hover:border-white/50" />
-                            </button>
-                            {/* Cancel - Secondary Button */}
-                            <button
-                                onClick={() => {
-                                    setIsCreating(false);
-                                    setError(null);
-                                }}
-                                className="group relative flex-1 py-3 bg-[#252525] border border-[#444444] rounded-sm 
-                                           shadow-[0_4px_15px_rgba(0,0,0,0.3)] 
-                                           transition-all duration-300 ease-out
-                                           hover:bg-[#333333] hover:border-[#555555] hover:shadow-[0_0_20px_rgba(109,40,44,0.2)]
-                                           active:scale-[0.98]"
-                            >
-                                <div className="absolute inset-0 bg-noise opacity-[0.05] pointer-events-none" />
-                                <span className="relative font-bold text-gray-200 tracking-wider group-hover:text-white">CANCEL</span>
-                                <div className="absolute top-0 left-0 w-1.5 h-1.5 border-t border-l border-gray-600 transition-colors group-hover:border-[#6D282C]/50" />
-                                <div className="absolute bottom-0 right-0 w-1.5 h-1.5 border-b border-r border-gray-600 transition-colors group-hover:border-[#6D282C]/50" />
-                            </button>
-                        </div>
-                    </div>
-                )}
-
-                {!isCreating && !loading && intent === 'load' && (
+                <h3 className="text-2xl font-bold text-[#E0E0E0] mb-8 uppercase">Select Simulation Type</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <button
-                        onClick={() => setIsCreating(true)}
-                        className="group relative z-10 w-full py-4 bg-[#6D282C] border border-[#893338] rounded-sm 
-                                   shadow-[0_4px_20px_rgba(109,40,44,0.4)] 
-                                   transition-all duration-300 ease-out
-                                   hover:bg-[#893338] hover:border-[#a04046] hover:shadow-[0_0_30px_rgba(109,40,44,0.6)]
-                                   active:scale-[0.98]"
+                        onClick={() => onSelect('long-leg')}
+                        className="p-4 rounded-lg border border-[#333333] bg-[#1a1a1a] hover:bg-[#6D282C]/20 hover:border-[#6D282C] transition flex flex-col items-center group"
                     >
-                        <div className="absolute inset-0 bg-noise opacity-[0.1] pointer-events-none" />
-                        <span className="relative text-lg font-bold text-white tracking-widest">+ CREATE NEW PLAN</span>
-                        <div className="absolute top-0 left-0 w-2 h-2 border-t border-l border-[#ff8fa3]/30 transition-colors group-hover:border-white/50" />
-                        <div className="absolute bottom-0 right-0 w-2 h-2 border-b border-r border-[#ff8fa3]/30 transition-colors group-hover:border-white/50" />
+                        <span className="text-xl font-bold text-gray-200 group-hover:text-[#ff8fa3]">Long Leg Film Simulation</span>
                     </button>
-                )}
+                    <button
+                        onClick={() => onSelect('short-leg')}
+                        className="p-4 rounded-lg border border-[#333333] bg-[#1a1a1a] hover:bg-[#6D282C]/20 hover:border-[#6D282C] transition flex flex-col items-center group"
+                    >
+                        <span className="text-xl font-bold text-gray-200 group-hover:text-[#ff8fa3]">Short Leg Film Simulation</span>
+                    </button>
+                </div>
             </div>
         </div>
     );
@@ -315,12 +181,11 @@ const PlanSelectionModal: React.FC<{
 
 
 const CaseManagementPage: React.FC = () => {
-    const { patients, savePatient, deletePatient, currentPatientId, setCurrentPatientId, setCurrentPlanId, currentPlanId, setPage, setPreviousPage, setPlannerMode, setLdfaMode, setKneeType, setImplantThickness, plannerType, setPlannerType, legSide, isOffline, syncStatus, pendingSyncCount } = useAppContext();
+    const { patients, savePatient, deletePatient, currentPatientId, setCurrentPatientId, setCurrentPlanId, currentPlanId, setPage, setPreviousPage, setPlannerMode, setLdfaMode, setKneeType, setImplantThickness, plannerType, setPlannerType, setFemoralCutSim, setTibialCutSim, setAppliedFemoralCutSim, setAppliedTibialCutSim, legSide, isOffline, syncStatus, pendingSyncCount } = useAppContext();
     const [view, setView] = useState<'main' | 'list'>('main');
     const [searchTerm, setSearchTerm] = useState('');
     const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
     const [activePlanName, setActivePlanName] = useState<string | null>(null);
-    const [loadingRowId, setLoadingRowId] = useState<string | null>(null);
 
     const [visibleCount, setVisibleCount] = useState(10);
     const observerRef = useRef<IntersectionObserver | null>(null);
@@ -345,9 +210,6 @@ const CaseManagementPage: React.FC = () => {
     const [implantModalConfig, setImplantModalConfig] = useState<{ isOpen: boolean, targetPage: Page | null }>({ isOpen: false, targetPage: null });
 
 
-    const [planModalConfig, setPlanModalConfig] = useState<{ isOpen: boolean, patientId: string | null, intent: 'load' | 'result' | 'report' }>({ isOpen: false, patientId: null, intent: 'load' });
-
-
     const [isLongLegConfigOpen, setIsLongLegConfigOpen] = useState(false);
     const [longLegConfigTarget, setLongLegConfigTarget] = useState<'planner-long-leg' | 'planner-short-leg'>('planner-long-leg');
     const [tempLdfa, setTempLdfa] = useState<'native' | 'corrected' | null>(null);
@@ -358,6 +220,7 @@ const CaseManagementPage: React.FC = () => {
 
     const [isReportSelectionOpen, setIsReportSelectionOpen] = useState(false);
     const [isIntraOpSelectionOpen, setIsIntraOpSelectionOpen] = useState(false);
+    const [isSimulationSelectionOpen, setIsSimulationSelectionOpen] = useState(false);
 
     const [formData, setFormData] = useState<Patient>({
         id: `PID-${Date.now()}`,
@@ -374,6 +237,8 @@ const CaseManagementPage: React.FC = () => {
     const [suggestedId, setSuggestedId] = useState<string>('Loading...');
     const [isPidEdited, setIsPidEdited] = useState(false);
     const [patientLegSides, setPatientLegSides] = useState<Record<string, 'left' | 'right'>>({});
+    const patientPlanIdsRef = useRef<Record<string, string>>({});
+    const fetchedPatientIdsRef = useRef<Set<string>>(new Set());
 
     const refreshNextPid = useCallback(() => {
         if (currentPatientId) {
@@ -470,59 +335,40 @@ const CaseManagementPage: React.FC = () => {
         }
     };
 
-    const selectPatient = async (id: string) => {
-        setLoadingRowId(id);
-        await setCurrentPatientId(id);
-        const plans = await getPlansForPatient(id);
+    const loadPatientSinglePlan = async (patientId: string) => {
+        await setCurrentPatientId(patientId);
+        const cachedPlanId = patientPlanIdsRef.current[patientId];
+        if (cachedPlanId) {
+            await setCurrentPlanId(cachedPlanId);
+            return;
+        }
+        const plans = await getPlansForPatient(patientId);
         if (plans.length > 0) {
+            patientPlanIdsRef.current[patientId] = plans[0].id;
             await setCurrentPlanId(plans[0].id);
         } else {
-            const patient = patients.find(p => p.id === id);
-            const planId = await createNewPlan(id, 'left');
+            const patient = patients.find(p => p.id === patientId);
+            const planId = await createNewPlan(patientId, 'left');
+            patientPlanIdsRef.current[patientId] = planId;
             await setCurrentPlanId(planId, patient);
         }
+    };
+
+    const selectPatient = (id: string) => {
         setPlannerMode('advanced');
         setView('main');
-        setLoadingRowId(null);
+        loadPatientSinglePlan(id);
     };
 
-    const handlePlanSelected = async (planId: string) => {
-        await setCurrentPlanId(planId);
-        const currentIntent = planModalConfig.intent;
-        setPlanModalConfig(prev => ({ ...prev, isOpen: false }));
-
-        if (currentIntent === 'load') {
-            setPlannerMode('advanced');
-            setView('main');
-        } else if (currentIntent === 'result') {
-            setSelectedPatientForResults(currentPatientId);
-            setIsResultTypeModalOpen(true);
-        } else if (currentIntent === 'report') {
-            setIsReportSelectionOpen(true);
-        }
-    };
-
-    const handleResultClick = async (patientId: string) => {
-        setLoadingRowId(patientId);
-        const plans = await getPlansForPatient(patientId);
-        await setCurrentPatientId(patientId);
-        if (plans.length > 0) {
-            await setCurrentPlanId(plans[0].id);
-        }
-        setIsResultTypeModalOpen(true);
+    const handleResultClick = (patientId: string) => {
         setSelectedPatientForResults(patientId);
-        setLoadingRowId(null);
+        setIsResultTypeModalOpen(true);
+        loadPatientSinglePlan(patientId);
     };
 
-    const handleReportClick = async (patientId: string) => {
-        setLoadingRowId(patientId);
-        const plans = await getPlansForPatient(patientId);
-        await setCurrentPatientId(patientId);
-        if (plans.length > 0) {
-            await setCurrentPlanId(plans[0].id);
-        }
+    const handleReportClick = (patientId: string) => {
         setIsReportSelectionOpen(true);
-        setLoadingRowId(null);
+        loadPatientSinglePlan(patientId);
     };
 
     const handleSelectResultType = async (type: 'long-leg' | 'valgus-stress') => {
@@ -535,7 +381,7 @@ const CaseManagementPage: React.FC = () => {
         if (type === 'long-leg') {
             setPage('past-case-result');
         } else {
-            setPage('past-case-valgus-result');
+            setPage('short-leg-post-op-verification');
         }
         setIsResultTypeModalOpen(false);
         setSelectedPatientForResults(null);
@@ -569,13 +415,15 @@ const CaseManagementPage: React.FC = () => {
 
     const handleReportSelection = (type: 'long-leg' | 'valgus-stress') => {
         setIsReportSelectionOpen(false);
-        if (type === 'long-leg') {
-            setPlannerType('long-leg');
-            setPage('report');
-        } else {
-            setPlannerType('short-leg');
-            setPage('report');
+        const nextPlannerType = type === 'long-leg' ? 'long-leg' : 'short-leg';
+        if (plannerType !== nextPlannerType) {
+            setFemoralCutSim(null);
+            setTibialCutSim(null);
+            setAppliedFemoralCutSim(null);
+            setAppliedTibialCutSim(null);
         }
+        setPlannerType(nextPlannerType);
+        setPage('report');
     };
 
     const handleDeleteCase = async (patientId: string) => {
@@ -636,10 +484,7 @@ const CaseManagementPage: React.FC = () => {
             {
                 page: 'intra-operative-planning',
                 title: ['Intra-Operative', 'Planning'],
-                onClick: () => {
-                    setPreviousPage('case-management');
-                    setPage('intra-op-instructions');
-                },
+                onClick: () => setIsIntraOpSelectionOpen(true),
                 icon: (
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
@@ -650,7 +495,7 @@ const CaseManagementPage: React.FC = () => {
             {
                 page: 'simulation',
                 title: ['Resection', 'Simulation'],
-                onClick: () => setPage(plannerType === 'short-leg' ? 'short-leg-simulation' : 'simulation'),
+                onClick: () => setIsSimulationSelectionOpen(true),
                 icon: (
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-full w-full" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
@@ -690,11 +535,15 @@ const CaseManagementPage: React.FC = () => {
     useEffect(() => {
         if (view !== 'list' || patients.length === 0) return;
         let cancelled = false;
-        const missing = patients.slice(0, visibleCount).filter(p => !patientLegSides[p.id]);
+        const missing = patients.slice(0, visibleCount).filter(p => !fetchedPatientIdsRef.current.has(p.id));
         if (missing.length === 0) return;
+        missing.forEach(p => fetchedPatientIdsRef.current.add(p.id));
         Promise.all(
             missing.map(async p => {
                 const plans = await getPlansForPatient(p.id);
+                if (plans[0]?.id) {
+                    patientPlanIdsRef.current[p.id] = plans[0].id;
+                }
                 return { id: p.id, legSide: plans[0]?.legSide || 'left' as 'left' | 'right' };
             })
         ).then(results => {
@@ -706,7 +555,7 @@ const CaseManagementPage: React.FC = () => {
             });
         });
         return () => { cancelled = true; };
-    }, [view, patients, visibleCount, patientLegSides]);
+    }, [view, patients, visibleCount]);
 
     const renderListView = () => {
         // Filter patients by search term (case-insensitive)
@@ -799,16 +648,8 @@ const CaseManagementPage: React.FC = () => {
                                     <p className="text-lg text-gray-500 mt-2">{formatDate(p.date)}</p>
                                 </div>
                                 <div className="flex space-x-4 mt-4 md:mt-0 relative z-10 min-w-[280px] justify-end">
-                                    {loadingRowId === p.id ? (
-                                        <div className="flex items-center justify-center py-3 px-6">
-                                            <svg className="animate-spin h-8 w-8 text-[#6D282C]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                            </svg>
-                                        </div>
-                                    ) : (
-                                        <>
-                                            {/* Load Case - Primary Button */}
+                                    <>
+                                        {/* Load Case - Primary Button */}
                                             <button
                                                 onClick={() => selectPatient(p.id)}
                                                 className="group relative py-3 px-6 bg-[#6D282C] border border-[#893338] rounded-sm 
@@ -870,7 +711,6 @@ const CaseManagementPage: React.FC = () => {
                                                 <div className="absolute bottom-0 right-0 w-1.5 h-1.5 border-b border-r border-gray-600 transition-colors group-hover:border-red-500/50" />
                                             </button>
                                         </>
-                                    )}
                                 </div>
                             </div>
                         ))
@@ -929,22 +769,31 @@ const CaseManagementPage: React.FC = () => {
                 onClose={() => setIsIntraOpSelectionOpen(false)}
                 onSelect={(type) => {
                     setIsIntraOpSelectionOpen(false);
+                    setPreviousPage('case-management');
                     if (type === 'long-leg') {
                         setPlannerType('long-leg');
-                        setPage('intra-operative-validation');
+                        setPage('intra-op-instructions');
                     } else {
                         setPlannerType('short-leg');
-                        setPage('intra-operative-validation');
+                        setPage('intra-op-instructions');
                     }
                 }}
             />
 
-            <PlanSelectionModal
-                isOpen={planModalConfig.isOpen}
-                onClose={() => setPlanModalConfig(prev => ({ ...prev, isOpen: false }))}
-                patientId={planModalConfig.patientId || ''}
-                onSelectPlan={handlePlanSelected}
-                intent={planModalConfig.intent}
+            <SimulationSelectionModal
+                isOpen={isSimulationSelectionOpen}
+                onClose={() => setIsSimulationSelectionOpen(false)}
+                onSelect={(type) => {
+                    setIsSimulationSelectionOpen(false);
+                    if (plannerType !== type) {
+                        setFemoralCutSim(null);
+                        setTibialCutSim(null);
+                        setAppliedFemoralCutSim(null);
+                        setAppliedTibialCutSim(null);
+                    }
+                    setPlannerType(type);
+                    setPage(type === 'short-leg' ? 'short-leg-simulation' : 'simulation');
+                }}
             />
 
             {/* Delete Confirmation Modal */}
