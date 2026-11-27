@@ -421,7 +421,10 @@ const LongLegPlannerPage: React.FC = () => {
         longLegLandmarks, setLongLegLandmarks,
         ldfaMode,
         kneeType,
-        setFemurBoundary, setTibiaBoundary
+        setFemurBoundary, setTibiaBoundary,
+        setFemoralCutSim, setTibialCutSim,
+        setAppliedFemoralCutSim, setAppliedTibialCutSim,
+        setPlannerType
     } = useAppContext();
 
     const [fileName, setFileName] = useState('No file chosen');
@@ -917,6 +920,10 @@ const LongLegPlannerPage: React.FC = () => {
         setLongLegResults({ ldfa: null, mpta: null, ahka: null, mhka: null, jlo: null, jloType: '--', femurType: '--', cpak: '--', cut: '--', recommendedVarusCut: '--', ama: null });
         setFemurBoundary(null); setTibiaBoundary(null);
         setLongLegCanvasDataUrl(null);
+        setFemoralCutSim(null);
+        setTibialCutSim(null);
+        setAppliedFemoralCutSim(null);
+        setAppliedTibialCutSim(null);
     };
 
     const getStableCoordinates = useCallback((clientX: number, clientY: number) => {
@@ -1561,6 +1568,11 @@ const LongLegPlannerPage: React.FC = () => {
                 <button
                     onClick={() => {
                         captureFullResSnapshot();
+                        setPlannerType('long-leg');
+                        setFemoralCutSim(null);
+                        setTibialCutSim(null);
+                        setAppliedFemoralCutSim(null);
+                        setAppliedTibialCutSim(null);
                         setPage('results-analysis');
                     }}
                     disabled={!longLegResults.cpak || longLegResults.cpak === '--'}
