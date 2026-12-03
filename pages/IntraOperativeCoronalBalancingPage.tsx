@@ -147,7 +147,7 @@ const IntraOperativeCoronalBalancingPage: React.FC = () => {
     const preOpTibiaCut = (() => {
         const ldfaVal = activeResults.ldfa;
         if (ldfaVal === null || ldfaVal === undefined) return { degree: 0, label: '--' };
-        const amaVal = isShortLeg ? 6 : (activeResults as any).ama ?? 0;
+        const amaVal = isShortLeg ? 5 : (activeResults as any).ama ?? 0;
         const targetLdfa = Math.min(ldfaVal, 92);
         let femCut = Math.round((90 - targetLdfa) + amaVal);
         femCut = femurBoundary === 'basic' ? Math.max(3, Math.min(5, femCut)) : Math.max(2, Math.min(6, femCut));
@@ -169,7 +169,7 @@ const IntraOperativeCoronalBalancingPage: React.FC = () => {
     const displayedLateralGap = baseLateral;
 
     // Gap match check from validation page
-    const ama = isShortLeg ? 6 : (longLegResults.ama ?? 0);
+    const ama = isShortLeg ? 5 : (longLegResults.ama ?? 0);
     const anticipatedLateralGap = thickness;
     const anticipatedMedialGap = Math.round(anticipatedLateralGap - (tibiaWidth * Math.tan((ama - plannedFemurCut) * Math.PI / 180)));
     const medialDiff = medialGap - anticipatedMedialGap;

@@ -4,7 +4,7 @@ import { Landmarks, LegSide, Point } from '../types';
 import { CpakSimulationGraph } from '../components/CpakSimulationGraph';
 import { isDisplayableImage } from '../utils/storage';
 
-const VCA_DEGREES = 6;
+const VCA_DEGREES = 5;
 
 const computeMechanicalTopPoint = (
     kneeCenter: Point,
@@ -136,7 +136,7 @@ const ShortLegSimulationPage: React.FC = () => {
 
     const [isLoaded, setIsLoaded] = useState(false);
 
-    const isSplitView = true;
+    const isSplitView = false;
     const [centerlineX, setCenterlineX] = useState(300);
     const [isDraggingCenterline, setIsDraggingCenterline] = useState(false);
 

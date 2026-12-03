@@ -5,7 +5,7 @@ import { isDisplayableImage } from '../utils/storage';
 
 const BASE_HANDLE_RADIUS = 6;
 const BASE_LINE_WIDTH = 4;
-const VCA_DEGREES = 6; // VCA is always 6 degrees for short leg
+const VCA_DEGREES = 5; // VCA is always 5 degrees for short leg
 
 const resolveMedialLateral = (
     p1: Point,
@@ -119,7 +119,7 @@ const getRecommendedVarusCut = (mpta: number | null) => {
 
 /**
  * Compute the mechanical axis point from anatomic axis.
- * The mechanical axis is offset 6 degrees from the anatomic axis.
+ * The mechanical axis is offset 5 degrees from the anatomic axis.
  * For a left leg, the dotted line is to the left of the green line.
  * For a right leg, the dotted line is to the right of the green line.
  */
@@ -132,7 +132,7 @@ const computeMechanicalAxisPoint = (
     const dy = femurAnatomicAxisPoint.y - kneeCenter.y;
     const currentAngle = Math.atan2(dy, dx);
     
-    // 6 degrees in radians
+    // 5 degrees in radians
     const offsetRad = (VCA_DEGREES * Math.PI) / 180;
     
     // For left leg: dotted line is to the LEFT of green line (in screen coords where y is down & femur goes up, -offsetRad goes left)
@@ -350,7 +350,7 @@ const LandmarkGuideImage: React.FC<{ landmarkKey: string | null }> = ({ landmark
     const guides: Record<string, { title: string; description: string; image: string }> = {
         femurAnatomicAxis: {
             title: '1. Femur Anatomic Axis',
-            description: 'The femoral mechanical axis can be inferred from the femoral anatomical axis, which typically forms an average angle of 6°. To define the femoral anatomical axis, position one end of the line at the center of the femoral canal and the other end at the center of the knee joint.',
+            description: 'The femoral mechanical axis can be inferred from the femoral anatomical axis, which typically forms an average angle of 5°. To define the femoral anatomical axis, position one end of the line at the center of the femoral canal and the other end at the center of the knee joint.',
             image: '/guides/guide_short_leg_femur_axis.png',
         },
         tibiaMechanicalAxis: {
@@ -529,7 +529,7 @@ const ShortLegPlannerPage: React.FC = () => {
         ) {
             const { medial: trueMedial, lateral: trueLateral } = resolveMedialLateral(femoralMedial, femoralLateral, kneeCenter, legSide);
             rawLdfa = calculateLineAngle(femurAnatomicAxisPoint, kneeCenter, trueMedial, trueLateral, true, legSide);
-            // LDFA for short leg = raw angle + 6 degrees (VCA)
+            // LDFA for short leg = raw angle + 5 degrees (VCA)
             newResults.ldfa = rawLdfa + VCA_DEGREES;
         } else {
             newResults.ldfa = null;
@@ -680,7 +680,7 @@ const ShortLegPlannerPage: React.FC = () => {
             ctx.beginPath(); ctx.arc(femurAnatomicAxisPoint.x, femurAnatomicAxisPoint.y, scaledRadius, 0, Math.PI * 2); ctx.fill();
             ctx.beginPath(); ctx.arc(kneeCenter.x, kneeCenter.y, scaledRadius, 0, Math.PI * 2); ctx.fill();
 
-            // Dotted white line: mechanical axis (6° offset from anatomic)
+            // Dotted white line: mechanical axis (5° offset from anatomic)
             const mechPoint = computeMechanicalAxisPoint(kneeCenter, femurAnatomicAxisPoint, legSide);
             ctx.strokeStyle = '#FFFFFF';
             ctx.lineWidth = scaledWidth * 0.8;

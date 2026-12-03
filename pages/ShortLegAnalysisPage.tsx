@@ -5,7 +5,7 @@ import { isDisplayableImage } from '../utils/storage';
 import { CpakDiagram } from '../src/components/CpakDiagram';
 import cpakImage from '../assets/CPAK_new.png';
 
-const VCA_DEGREES = 6;
+const VCA_DEGREES = 5;
 
 const BoundarySelector: React.FC<{
     title: string;
@@ -156,8 +156,8 @@ const StepCard: React.FC<{
  * Short Leg Film Analysis Page — mirrors ResultAnalysisPage (Long Leg)
  * with the Short Leg cut formulas:
  *   Target LDFA = min(LDFA, 92)
- *   Femur cut   = 90 - Target LDFA + VCA (6°)   [clamped by Distal Femur matrix]
- *   Tibia cut   = VCA (6°) - Femur cut          [clamped by Proximal Tibial matrix]
+ *   Femur cut   = 90 - Target LDFA + VCA (5°)   [clamped by Distal Femur matrix]
+ *   Tibia cut   = VCA (5°) - Femur cut          [clamped by Proximal Tibial matrix]
  */
 const ShortLegAnalysisPage: React.FC = () => {
     const {

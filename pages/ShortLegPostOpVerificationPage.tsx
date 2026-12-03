@@ -4,7 +4,7 @@ import { useAppContext } from '../context/AppContext';
 import { Point, LegSide, ValgusResults, getFemurType } from '../types';
 import { isDisplayableImage } from '../utils/storage';
 
-const VCA_DEGREES = 6; // VCA is always 6 degrees for short leg
+const VCA_DEGREES = 5; // VCA is always 5 degrees for short leg
 const BASE_HANDLE_RADIUS = 6;
 const BASE_LINE_WIDTH = 4;
 
@@ -93,7 +93,7 @@ const calculateLineAngle = (p1: Point, p2: Point, p3: Point, p4: Point, isLdfa: 
 };
 
 /**
- * Compute the mechanical axis point from anatomic axis (6° offset).
+ * Compute the mechanical axis point from anatomic axis (5° offset).
  * Left leg: dotted line is to the LEFT of green line (-offsetRad).
  * Right leg: dotted line is to the RIGHT of green line (+offsetRad).
  */
@@ -430,7 +430,7 @@ const ShortLegPostOpPlanner: React.FC = () => {
 
         let newResults: Partial<ValgusResults> = { ...localResultsRef.current };
 
-        // LDFA: angle between femoral articulating line (blue) and femur anatomic axis (green) on lateral side + 6° (VCA)
+        // LDFA: angle between femoral articulating line (blue) and femur anatomic axis (green) on lateral side + 5° (VCA)
         if (
             visibleLandmarkSets.has('femurAnatomicAxis') &&
             visibleLandmarkSets.has('femoralJointLine') &&
@@ -457,7 +457,7 @@ const ShortLegPostOpPlanner: React.FC = () => {
             newResults.mpta = null;
         }
 
-        // mHKA: mechanical axis (6° offset from anatomic) and tibia mechanical axis (red)
+        // mHKA: mechanical axis (5° offset from anatomic) and tibia mechanical axis (red)
         if (
             visibleLandmarkSets.has('femurAnatomicAxis') &&
             visibleLandmarkSets.has('tibiaMechanicalAxis') &&
@@ -537,7 +537,7 @@ const ShortLegPostOpPlanner: React.FC = () => {
 
         const { kneeCenter, femurAnatomicAxisPoint, tibiaMechanicalAxisPoint, femoralMedial, femoralLateral, tibialMedial, tibialLateral } = landmarks;
 
-        // 1. Femur Anatomic Axis (Green) + 6° dotted white mechanical axis line
+        // 1. Femur Anatomic Axis (Green) + 5° dotted white mechanical axis line
         if (visibleLandmarkSets.has('femurAnatomicAxis') && femurAnatomicAxisPoint && kneeCenter) {
             ctx.strokeStyle = LANDMARK_COLORS.femurAnatomicAxis;
             ctx.lineWidth = scaledLineWidth;
@@ -1126,7 +1126,7 @@ const ShortLegPostOpPlanner: React.FC = () => {
                                 </button>
                             </div>
                             <p className="text-xs text-gray-500 mt-2 truncate">{fileName}</p>
-                            <p className="text-gray-500 text-[0.625rem]">Side: <span className="text-[#E0E0E0] font-bold uppercase">{legSide}</span> • VCA: <span className="text-[#E0E0E0] font-bold">6°</span></p>
+                            <p className="text-gray-500 text-[0.625rem]">Side: <span className="text-[#E0E0E0] font-bold uppercase">{legSide}</span> • VCA: <span className="text-[#E0E0E0] font-bold">{VCA_DEGREES}°</span></p>
                         </section>
                     </div>
 

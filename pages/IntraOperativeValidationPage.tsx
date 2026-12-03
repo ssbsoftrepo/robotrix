@@ -41,7 +41,7 @@ const IntraOperativeValidationPage: React.FC = () => {
     const targetLateralGap = thickness;
     const targetMedialGap = targetLateralGap - preOpLaxity;
     const femurCut = activeCoronalBalancingResults.simFemoralCut ?? 3;
-    const ama = isShortLeg ? 6 : (longLegResults.ama ?? 0);
+    const ama = isShortLeg ? 5 : (longLegResults.ama ?? 0);
     const anticipatedLateralGap = thickness;
     const anticipatedMedialGapRaw = Math.round(anticipatedLateralGap - (tibiaWidth * Math.tan((ama - femurCut) * Math.PI / 180)));
     const anticipatedMedialGap = Math.max(15, Math.min(anticipatedMedialGapRaw, anticipatedLateralGap));

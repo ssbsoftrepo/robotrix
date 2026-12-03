@@ -62,7 +62,7 @@ const PreOpReportPage: React.FC = () => {
     const activeImageSrc = isShortLeg ? valgusImageSrc : longLegImageSrc;
     const activeResults = isShortLeg ? valgusResults : longLegResults;
     const activeCoronalBalancingResults = isShortLeg ? valgusCoronalBalancingResults : longLegCoronalBalancingResults;
-    const activeAma = isShortLeg ? 6 : (longLegResults.ama ?? 0);
+    const activeAma = isShortLeg ? 5 : (longLegResults.ama ?? 0);
 
     const preOpXray = isDisplayableImage(activeCanvasDataUrl)
         ? activeCanvasDataUrl
